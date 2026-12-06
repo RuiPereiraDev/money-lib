@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools"]
+requires = ["setuptools>=77.0.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,35 +7,75 @@ name = "money-lib"
 authors = [
     { name = "Rui Pereira", email = "me@ruipereira.dev" },
 ]
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 description = "Python 3 money lib with decimal precision and currency exchange support."
-dependencies = ["Babel >= 2.5.0"]
-requires-python = ">=3.7"
+dependencies = ["Babel>=2.16.0"]
+requires-python = ">=3.12"
 classifiers = [
     "Development Status :: 5 - Production/Stable",
-    "License :: OSI Approved :: MIT License",
-    "Operating System :: OS Independent",
+    "Framework :: Django",
+    "Framework :: Django :: 6.0",
+    "Framework :: Django :: 6.1",
     "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
     "Programming Language :: Python",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.7",
-    "Programming Language :: Python :: 3.8",
-    "Programming Language :: Python :: 3.9",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11"
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Typing :: Typed",
 ]
 dynamic = ["version", "readme"]
 
 [project.optional-dependencies]
-Django = ["Django>=3.2"]
+django = ["Django>=6.0"]
+
+[dependency-groups]
+test = ["pytest>=8.0", "pytest-cov>=6.0"]
+lint = ["ruff>=0.9"]
+typecheck = ["mypy>=1.14", "django-stubs>=6.0"]
+dev = [
+    { include-group = "test" },
+    { include-group = "lint" },
+    { include-group = "typecheck" },
+]
 
 [project.urls]
-"Homepage" = "https://github.com/r4g3baby/money-lib"
-"Bug Tracker" = "https://github.com/r4g3baby/money-lib/issues"
+"Homepage" = "https://github.com/RuiPereiraDev/money-lib"
+"Bug Tracker" = "https://github.com/RuiPereiraDev/money-lib/issues"
 
 [tool.setuptools.packages.find]
 include = ["money*"]
 
+[tool.setuptools.package-data]
+money = ["py.typed"]
+
 [tool.setuptools.dynamic]
 version = { attr = "money.__version__" }
 readme = { file = ["README.md"], content-type = "text/markdown" }
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "DJ"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["mypy_django_plugin.main"]
+
+[tool.django-stubs]
+django_settings_module = "tests.django_settings"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers", "--strict-config"]
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+source = ["money"]
+branch = true

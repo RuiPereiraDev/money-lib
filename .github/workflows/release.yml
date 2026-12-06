@@ -6,62 +6,71 @@ on:
       - 'v*'
 
 jobs:
-  release:
-    name: Release
+  build:
+    name: Build distributions
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v6
 
-      - name: Set up Python
-        uses: actions/setup-python@v4
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
         with:
-          python-version: '3.7'
+          python-version: '3.12'
 
-      - name: Cache pip
-        uses: actions/cache@v3
+      - name: Install build dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install build
+
+      - name: Build package
+        run: python -m build
+
+      - name: Upload distribution artifacts
+        uses: actions/upload-artifact@v4
         with:
-          path: ~/.cache/pip
-          key: ${{ runner.os }}-pip-${{ hashFiles('**/requirements.txt') }}
-          restore-keys: |
-            ${{ runner.os }}-pip-
+          name: dist
+          path: dist/
 
-      - name: Install Dependencies
-        run: |
-          python -m pip install --upgrade pip setuptools
-          pip install wheel build twine
+  publish-pypi:
+    name: Publish to PyPI
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/money-lib
+    permissions:
+      id-token: write
 
-      - name: Generate Changelog
-        id: generate_changelog
-        run: |
-          git fetch --unshallow --tags
-          tag=$(git tag --sort version:refname | tail -n 2 | head -n 1)
-          if [ "$tag" ]; then
-            changelog=$(git log --oneline --no-decorate $tag..HEAD)
-          else
-            changelog=$(git log --oneline --no-decorate)
-          fi
-          changelog="${changelog//'%'/'%25'}"
-          changelog="${changelog//$'\n'/'%0A' - }"
-          changelog=" - ${changelog//$'\r'/'%0D'}"
-          echo "CHANGELOG<<$EOF" >> "$GITHUB_OUTPUT"
-          echo "$changelog" >> "$GITHUB_OUTPUT"
-          echo "$EOF" >> "$GITHUB_OUTPUT"
+    steps:
+      - name: Download distribution artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
 
-      - name: Build and Publish
-        env:
-          TWINE_USERNAME: ${{ secrets.PYPI_USERNAME }}
-          TWINE_PASSWORD: ${{ secrets.PYPI_PASSWORD }}
-        run: |
-          python -m build
-          twine upload dist/*
+      - name: Publish package to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+
+  github-release:
+    name: Create GitHub Draft Release
+    needs: [build, publish-pypi]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Download distribution artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
 
       - name: Create Draft Release
-        uses: softprops/action-gh-release@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        uses: softprops/action-gh-release@v3
         with:
-          body: |
-            ${{ steps.generate_changelog.outputs.CHANGELOG }}
-          files: dist/*
           draft: true
+          generate_release_notes: true
+          files: dist/*
