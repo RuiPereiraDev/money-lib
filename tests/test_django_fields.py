@@ -7,7 +7,7 @@ django = pytest.importorskip("django")
 
 from django.apps import apps  # noqa: E402
 from django.core import serializers  # noqa: E402
-from django.core.exceptions import FieldFetchBlocked, ValidationError  # noqa: E402
+from django.core.exceptions import ValidationError  # noqa: E402
 from django.db import models  # noqa: E402
 from django.db.migrations.autodetector import MigrationAutodetector  # noqa: E402
 from django.db.migrations.graph import MigrationGraph  # noqa: E402
@@ -134,6 +134,8 @@ def test_defer_only_f_expressions_and_fetch_modes() -> None:
     assert only_id.price == Money("30.0000", "USD")
 
     if django.VERSION >= (6, 1):
+        from django.core.exceptions import FieldFetchBlocked
+
         Product.objects.create(name="peer2", price=Money("40.0000", "EUR"))
         qs_peers = list(Product.objects.all().fetch_mode(models.FETCH_PEERS).defer("price", "price_currency"))
         assert qs_peers[0].price == Money("30.0000", "USD")
